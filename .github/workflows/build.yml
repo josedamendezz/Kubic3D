@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: XcodeGen
+        run: |
+          if ! command -v xcodegen &> /dev/null; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Build
+        run: |
+          xcodebuild build \
+            -project Kubic3D.xcodeproj \
+            -scheme Kubic3D \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/Kubic3D.app"
+          rm -rf Payload Kubic3D.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/Kubic3D.app
+          codesign --force --deep --sign - --timestamp=none Payload/Kubic3D.app
+          ditto -c -k --sequesterRsrc --keepParent Payload Kubic3D.ipa
+
+      - name: Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kubic3D-IPA
+          path: Kubic3D.ipa
+          retention-days: 30

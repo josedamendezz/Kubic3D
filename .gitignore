@@ -1,0 +1,18 @@
+# Xcode / macOS
+build/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+*.ipa
+*.xcarchive
+Payload/
+.DS_Store
+
+# Python / Windows tools
+__pycache__/
+*.pyc
+.venv/
+output_bim/
+previews/
+*.mp4
